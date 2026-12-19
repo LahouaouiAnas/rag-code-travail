@@ -31,9 +31,35 @@ def clean_text(text):
 ## la fonction principale pour extraire et nettoyer le texte d'un PDF
 def main(pdf_path):
     pages = extract_pages(pdf_path)
-    print("Pages with text:", len(pages))
-    page_number, text = pages[19]
-    print(f"Page {page_number}:\n{clean_text(text)[:800]}")
+    articles = split_articles(pages)
+    print("Number of articles:", len(articles))
+    print(articles[20])
+
+
+def split_articles(pages):
+    """Split the cleaned text into articles: [{"article", "page", "text"}, ...]."""
+    articles = []
+    current = None
+    for page_number, text in pages:
+        for line in clean_text(text).splitlines():
+            if is_article_title(line):
+                if current is not None:
+                    articles.append(current)
+                number = line.replace("Article", "").strip()
+                current = {"article": number, "page": page_number, "text": ""}
+            elif current is not None:
+                current["text"] += line + " "
+    if current is not None:
+        articles.append(current)
+    return articles
+
+
+def is_article_title(line):
+    """True for lines like 'Article 21', 'Article 16 bis', 'Article premier'."""
+    words = line.split()
+    return len(words) in (2, 3) and words[0] == "Article"
+
+
 
 ## controler si le script est exécuté directement et gérer les arguments de ligne de commande
 
@@ -43,3 +69,5 @@ if __name__ == "__main__":
     else:
         print("Usage: python script.py <path_to_pdf>", file=sys.stderr)
         sys.exit(1)
+
+
