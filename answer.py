@@ -7,7 +7,7 @@ client = chromadb.PersistentClient(path="chroma_db")
 collection = client.get_collection("code_travail")
 
 
-def retrieve(question, k=5):
+def retrieve(question, k=10):
     """Find the k most relevant articles for the question."""
     vector = model.encode(question).tolist()
     results = collection.query(query_embeddings=[vector], n_results=k)
@@ -27,6 +27,7 @@ Règles :
 - Réponds UNIQUEMENT à partir de ces extraits.
 - Cite les articles utilisés, par exemple (Article 231).
 - Si la réponse n'est pas dans les extraits, dis : "Je ne trouve pas cette information dans le Code du travail."
+- Ne donne pas d'exemples ni de calculs qui ne figurent pas dans les extraits.
 
 Question : {question}"""
 
@@ -36,6 +37,7 @@ def ask_llm(prompt):
     response = ollama.chat(
         model="qwen2.5:7b",
         messages=[{"role": "user", "content": prompt}],
+        options={"temperature": 0},
     )
     return response["message"]["content"]
 
