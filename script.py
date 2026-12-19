@@ -1,4 +1,5 @@
 import sys
+import json
 import pymupdf
 
 
@@ -34,7 +35,13 @@ def main(pdf_path):
     articles = split_articles(pages)
     print("Number of articles:", len(articles))
     print(articles[20])
+    save_articles(articles, "data/articles.json")
+    print("Saved to data/articles.json")
 
+def save_articles(articles, output_path):
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(articles, f, ensure_ascii=False, indent=2)
+        pass
 
 def split_articles(pages):
     """Split the cleaned text into articles: [{"article", "page", "text"}, ...]."""
