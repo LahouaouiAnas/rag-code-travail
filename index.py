@@ -30,7 +30,12 @@ for file in sorted(DATA_DIR.iterdir()):
         print(f"⚠️  {file.name} : aucun texte utile")
         continue
 
-    texts = [f"Document : {file.stem}\n{c['text']}" for c in chunks]
+    sections = load_file(file)
+    chunks = [c for c in chunk_document(sections)
+              if c["title"] or len(c["text"]) >= MIN_CHARS]    
+        # The beginning of the document usually says what it is about
+    intro = " ".join(sections[0]["text"].split())[:200]
+    texts = [f"Document : {file.stem} ({intro})\n{c['text']}" for c in chunks]
     collection.add(
         ids=[f"{file.name}-{i}" for i in range(len(chunks))],
         documents=texts,

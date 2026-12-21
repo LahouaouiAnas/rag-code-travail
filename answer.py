@@ -1,17 +1,44 @@
 import chromadb
 import ollama
+import numpy as np
 from sentence_transformers import SentenceTransformer
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
 model = SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
 client = chromadb.PersistentClient(path="chroma_db")
 collection = client.get_collection("documents")
 
 
-def retrieve(question, k=10):
-    """Find the k most relevant articles for the question."""
-    vector = model.encode(question).tolist()
-    results = collection.query(query_embeddings=[vector], n_results=k)
-    return list(zip(results["documents"][0], results["metadatas"][0]))
+# Load all chunks once, at startup
+data = collection.get(include=["documents", "metadatas", "embeddings"])
+DOCS = data["documents"]
+METAS = data["metadatas"]
+DOC_VECTORS = np.array(data["embeddings"])
+
+# TF-IDF learns the vocabulary of our documents (scikit-learn)
+vectorizer = TfidfVectorizer(strip_accents="unicode")
+TFIDF_MATRIX = vectorizer.fit_transform(DOCS)
+
+
+def normalize(scores):
+    """Put scores between 0 and 1 so that both methods are comparable."""
+    low, high = scores.min(), scores.max()
+    if high == low:
+        return np.zeros_like(scores)
+    return (scores - low) / (high - low)
+
+
+def retrieve(question, k=10, alpha=0.5):
+    """Hybrid search: alpha × meaning (embeddings) + (1 - alpha) × keywords (TF-IDF)."""
+    question_vector = model.encode(question).reshape(1, -1)
+    semantic = cosine_similarity(question_vector, DOC_VECTORS)[0]
+    keyword = cosine_similarity(vectorizer.transform([question]), TFIDF_MATRIX)[0]
+
+    scores = alpha * normalize(semantic) + (1 - alpha) * normalize(keyword)
+    best = np.argsort(scores)[::-1][:k]
+    return [(DOCS[i], METAS[i]) for i in best]
+
 
 
 def build_prompt(question, passages):
