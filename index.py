@@ -30,7 +30,7 @@ for file in sorted(DATA_DIR.iterdir()):
         print(f"⚠️  {file.name} : aucun texte utile")
         continue
 
-    texts = [c["text"] for c in chunks]
+    texts = [f"Document : {file.stem}\n{c['text']}" for c in chunks]
     collection.add(
         ids=[f"{file.name}-{i}" for i in range(len(chunks))],
         documents=texts,

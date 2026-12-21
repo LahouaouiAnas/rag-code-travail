@@ -22,6 +22,7 @@ def split_by_titles(sections):
     """Cut the document each time a title line appears."""
     blocks = []
     current = None
+    section_title = ""  # last chapter/title seen
     for section in sections:
         for line in section["text"].splitlines():
             line = line.strip()
@@ -30,10 +31,14 @@ def split_by_titles(sections):
             if is_title(line):
                 if current is not None:
                     blocks.append(current)
-                current = {"title": line.lstrip("#").strip(), "page": section["page"], "lines": []}
+                title = line.lstrip("#").strip()
+                if SECTION_RE.match(line):
+                    section_title = title
+                current = {"title": title, "section": section_title,
+                           "page": section["page"], "lines": []}
             else:
                 if current is None:  # text before the first title
-                    current = {"title": "", "page": section["page"], "lines": []}
+                    current = {"title": "", "section": "", "page": section["page"], "lines": []}
                 current["lines"].append(line)
     if current is not None:
         blocks.append(current)
@@ -61,7 +66,10 @@ def chunk_document(sections, max_size=1000, overlap_lines=1):
         if not block["lines"]:  # a title alone (e.g. a chapter): skip it
             continue
         for piece in split_by_size(block["lines"], max_size, overlap_lines):
-            text = f"{block['title']}\n{piece}" if block["title"] else piece
+            header = block["title"]
+            if block["section"] and block["section"] != block["title"]:
+                header = f"{block['section']} – {block['title']}"
+            text = f"{header}\n{piece}" if header else piece            
             chunks.append({"text": text, "title": block["title"], "page": block["page"]})
     return chunks
 

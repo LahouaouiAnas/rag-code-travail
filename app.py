@@ -12,7 +12,8 @@ if "messages" not in st.session_state:
 def show_sources(passages):
     with st.expander("📚 Articles consultés"):
         for text, meta in passages:
-            st.markdown(f"**Article {meta['article']}** (page {meta['page']})")
+            page = f", page {meta['page']}" if meta["page"] else ""
+            st.markdown(f"**{meta['source']}** – {meta['title'] or 'sans titre'}{page}")
             st.caption(text[:300] + "...")
 
 
