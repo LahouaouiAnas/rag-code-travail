@@ -1,4 +1,5 @@
 import re
+from rag import config
 
 # Article titles: "Article 12", "Article premier", "Art. 5", "Article 16 bis"
 ARTICLE_RE = re.compile(r"^(article|art\.)\s+\S+", re.IGNORECASE)
@@ -59,7 +60,7 @@ def split_by_size(lines, max_size, overlap_lines):
     return pieces
 
 
-def chunk_document(sections, max_size=1000, overlap_lines=1):
+def chunk_document(sections, max_size=config.MAX_CHUNK_SIZE, overlap_lines=config.OVERLAP_LINES):
     """Return [{"text", "title", "page"}, ...] for any document."""
     chunks = []
     for block in split_by_titles(sections):

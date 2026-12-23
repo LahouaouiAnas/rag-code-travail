@@ -1,18 +1,19 @@
 import chromadb
 import ollama
+from rag import config
 import numpy as np
 from sentence_transformers import SentenceTransformer
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-model = SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
-client = chromadb.PersistentClient(path="chroma_db")
-collection = client.get_collection("documents")
+model = SentenceTransformer(config.EMBEDDING_MODEL)
+client = chromadb.PersistentClient(path=config.DB_DIR)
+collection = client.get_collection(config.COLLECTION)
 
 
 # Load all chunks once, at startup
-data = collection.get(include=["documents", "metadatas", "embeddings"])
-DOCS = data["documents"]
+data = collection.get(include=[config.COLLECTION, "metadatas", "embeddings"])
+DOCS = data[config.COLLECTION]
 METAS = data["metadatas"]
 DOC_VECTORS = np.array(data["embeddings"])
 
@@ -29,7 +30,7 @@ def normalize(scores):
     return (scores - low) / (high - low)
 
 
-def retrieve(question, k=10, alpha=0.5):
+def retrieve(question, k=config.TOP_K, alpha=config.ALPHA):
     """Hybrid search: alpha × meaning (embeddings) + (1 - alpha) × keywords (TF-IDF)."""
     question_vector = model.encode(question).reshape(1, -1)
     semantic = cosine_similarity(question_vector, DOC_VECTORS)[0]
@@ -62,9 +63,9 @@ Question : {question}"""
 def ask_llm(prompt):
     """Send the prompt to Ollama and return the answer."""
     response = ollama.chat(
-        model="qwen2.5:7b",
+        model=config.LLM_MODEL,
         messages=[{"role": "user", "content": prompt}],
-        options={"temperature": 0},
+        options={"temperature": config.TEMPERATURE},
     )
     return response["message"]["content"]
 
