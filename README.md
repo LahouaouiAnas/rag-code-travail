@@ -9,7 +9,7 @@ nom du document, article ou section, et page.
 Il repose sur la technique **RAG** (Retrieval-Augmented Generation) et fonctionne
 **100 % en local et gratuitement** grâce à un LLM open source (Ollama).
 
-![Démo](demo.png)
+![Démo](demo1.png)
 
 ## Fonctionnalités
 
