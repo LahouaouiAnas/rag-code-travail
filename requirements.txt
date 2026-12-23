@@ -3,3 +3,7 @@ sentence-transformers
 chromadb
 ollama
 streamlit
+python-docx
+scikit-learn
+fastapi
+uvicorn
