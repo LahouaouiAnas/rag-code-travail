@@ -1,25 +1,36 @@
 import chromadb
-import ollama
-from rag import config
 import numpy as np
+import ollama
 from sentence_transformers import SentenceTransformer
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
+from rag import config
+
 model = SentenceTransformer(config.EMBEDDING_MODEL)
 client = chromadb.PersistentClient(path=config.DB_DIR)
-collection = client.get_collection(config.COLLECTION)
+collection = client.get_or_create_collection(config.COLLECTION)
+
+# Search data, filled by refresh_search_index()
+DOCS, METAS, DOC_VECTORS = [], [], None
+vectorizer, TFIDF_MATRIX = None, None
 
 
-# Load all chunks once, at startup
-data = collection.get(include=[config.COLLECTION, "metadatas", "embeddings"])
-DOCS = data[config.COLLECTION]
-METAS = data["metadatas"]
-DOC_VECTORS = np.array(data["embeddings"])
+def refresh_search_index():
+    """(Re)load all chunks from ChromaDB and rebuild the TF-IDF index."""
+    global DOCS, METAS, DOC_VECTORS, vectorizer, TFIDF_MATRIX
+    data = collection.get(include=["documents", "metadatas", "embeddings"])
+    DOCS = data["documents"]
+    METAS = data["metadatas"]
+    if not DOCS:  # empty collection
+        DOC_VECTORS, vectorizer, TFIDF_MATRIX = None, None, None
+        return
+    DOC_VECTORS = np.array(data["embeddings"])
+    vectorizer = TfidfVectorizer(strip_accents="unicode")
+    TFIDF_MATRIX = vectorizer.fit_transform(DOCS)
 
-# TF-IDF learns the vocabulary of our documents (scikit-learn)
-vectorizer = TfidfVectorizer(strip_accents="unicode")
-TFIDF_MATRIX = vectorizer.fit_transform(DOCS)
+
+refresh_search_index()  # load once at startup
 
 
 def normalize(scores):
@@ -32,6 +43,8 @@ def normalize(scores):
 
 def retrieve(question, k=config.TOP_K, alpha=config.ALPHA):
     """Hybrid search: alpha × meaning (embeddings) + (1 - alpha) × keywords (TF-IDF)."""
+    if not DOCS:
+        return []
     question_vector = model.encode(question).reshape(1, -1)
     semantic = cosine_similarity(question_vector, DOC_VECTORS)[0]
     keyword = cosine_similarity(vectorizer.transform([question]), TFIDF_MATRIX)[0]
@@ -41,7 +54,6 @@ def retrieve(question, k=config.TOP_K, alpha=config.ALPHA):
     return [(DOCS[i], METAS[i]) for i in best]
 
 
-
 def build_prompt(question, passages):
     """Build the message sent to the LLM: sources + rules + question."""
     context = ""
@@ -49,7 +61,6 @@ def build_prompt(question, passages):
         context += f"[Source : {meta['source']} – {meta['title'] or 'sans titre'}]\n{text}\n\n"
     return f"""Voici des extraits de documents :
 
-    
 {context}
 Règles :
 - Réponds UNIQUEMENT à partir de ces extraits.
@@ -69,6 +80,7 @@ def ask_llm(prompt):
     )
     return response["message"]["content"]
 
+
 if __name__ == "__main__":
     while True:
         question = input("\nTa question (ou 'q' pour quitter) : ")
@@ -76,4 +88,3 @@ if __name__ == "__main__":
             break
         passages = retrieve(question)
         print("\nRéponse :\n" + ask_llm(build_prompt(question, passages)))
-

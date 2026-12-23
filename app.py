@@ -1,39 +1,62 @@
 import streamlit as st
-from rag.pipeline import retrieve, build_prompt, ask_llm
 
-st.title("⚖️ Assistant Code du travail marocain")
-st.caption("Réponses basées uniquement sur le Code du travail. Ce n'est pas un avis juridique.")
+from rag import config, pipeline
+from rag.indexer import index_file
+from rag.loaders import LOADERS
 
-# 1. Créer la mémoire la première fois
+st.title("⚖️ Assistant documents juridiques et administratifs")
+st.caption("Réponses basées uniquement sur les documents indexés. Ce n'est pas un avis juridique.")
+
+# --- Sidebar: upload a document --------------------------------------------
+with st.sidebar:
+    st.header("📄 Ajouter un document")
+    uploaded = st.file_uploader(
+        "PDF, Word, TXT ou Markdown",
+        type=[ext.lstrip(".") for ext in LOADERS],
+    )
+    if uploaded is not None and st.button("Indexer ce document"):
+        path = config.DATA_DIR / uploaded.name
+        path.write_bytes(uploaded.getbuffer())  # save it in data/
+        with st.spinner(f"Indexation de {uploaded.name}..."):
+            count = index_file(path, pipeline.collection, pipeline.model)
+            pipeline.refresh_search_index()
+        if count:
+            st.success(f"{uploaded.name} : {count} morceaux indexés. Tu peux poser tes questions !")
+        else:
+            st.warning(f"{uploaded.name} : aucun texte trouvé (document scanné ?).")
+
+    st.header("📚 Documents indexés")
+    for name in sorted({m["source"] for m in pipeline.METAS}):
+        st.write("•", name)
+
+# --- Chat --------------------------------------------------------------------
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
 
 def show_sources(passages):
-    with st.expander("📚 Articles consultés"):
+    with st.expander("📚 Sources consultées"):
         for text, meta in passages:
             page = f", page {meta['page']}" if meta["page"] else ""
             st.markdown(f"**{meta['source']}** – {meta['title'] or 'sans titre'}{page}")
             st.caption(text[:300] + "...")
 
 
-# 2. Réafficher tout l'historique
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.write(msg["content"])
         if msg.get("passages"):
             show_sources(msg["passages"])
 
-# 3. Nouvelle question
 question = st.chat_input("Pose ta question...")
 
 if question:
     st.chat_message("user").write(question)
     st.session_state.messages.append({"role": "user", "content": question})
 
-    with st.spinner("Recherche dans le Code du travail..."):
-        passages = retrieve(question)
-        answer = ask_llm(build_prompt(question, passages))
+    with st.spinner("Recherche dans les documents..."):
+        passages = pipeline.retrieve(question)
+        answer = pipeline.ask_llm(pipeline.build_prompt(question, passages))
 
     with st.chat_message("assistant"):
         st.write(answer)
