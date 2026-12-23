@@ -1,0 +1,7 @@
+@'
+.venv/
+__pycache__/
+chroma_db/
+data/*.pdf
+.env
+'@ | Set-Content -Encoding utf8 .gitignore
