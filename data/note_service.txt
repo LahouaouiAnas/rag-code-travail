@@ -1,0 +1,16 @@
+DOCUMENT FICTIF - CREE POUR TESTER LE PROJET RAG
+
+Commune d'Exemple - Division des affaires administratives
+Note de service n° 12/2026
+
+Objet : Horaires d'ouverture des bureaux pendant les fêtes de fin d'année
+
+Les bureaux de la commune seront fermés le vendredi 25 décembre 2026. Les demandes d'état civil déposées ce jour-là seront traitées le lundi suivant, par ordre d'arrivée.
+
+Du 28 au 31 décembre, les guichets accueilleront le public de 8h30 à 14h00, sans interruption. Le service de légalisation des signatures restera ouvert aux mêmes horaires.
+
+Pour les urgences (déclarations de décès, certificats de vie demandés par les caisses de retraite), une permanence sera assurée chaque jour de 9h00 à 12h00 au bureau numéro 3 du rez-de-chaussée.
+
+Les chefs de service sont priés d'afficher la présente note à l'entrée de leurs bureaux et de veiller à son application.
+
+Le Président du Conseil communal

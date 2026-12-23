@@ -3,8 +3,8 @@ from pathlib import Path
 import chromadb
 from sentence_transformers import SentenceTransformer
 
-from loaders import LOADERS, load_file
-from chunker import chunk_document
+from rag.loaders import LOADERS, load_file
+from rag.chunker import chunk_document
 
 DATA_DIR = Path("data")
 MIN_CHARS = 100  # ignore chunks that are too short to be useful

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import docx
-from script import extract_pages, clean_text
+from rag.pdf_utils import extract_pages, clean_text
 
 
 def load_pdf(path):
@@ -45,3 +45,4 @@ if __name__ == "__main__":
     sections = load_file(sys.argv[1])
     print("Sections :", len(sections))
     print(sections[0]["text"][:300])
+

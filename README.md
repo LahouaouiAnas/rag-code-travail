@@ -69,3 +69,11 @@ streamlit run app.py     # lance l'interface
 ## Avertissement
 
 Projet éducatif : ne remplace pas un avis juridique professionnel.
+
+## API
+
+```bash
+python -m uvicorn api:app --reload
+```
+
+Documentation interactive : http://localhost:8000/docs

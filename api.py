@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from answer import retrieve, build_prompt, ask_llm
+from rag.pipeline import retrieve, build_prompt, ask_llm
 
 app = FastAPI(
     title="Assistant RAG – Documents de la commune",

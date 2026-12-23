@@ -1,5 +1,5 @@
 import streamlit as st
-from answer import retrieve, build_prompt, ask_llm
+from rag.pipeline import retrieve, build_prompt, ask_llm
 
 st.title("⚖️ Assistant Code du travail marocain")
 st.caption("Réponses basées uniquement sur le Code du travail. Ce n'est pas un avis juridique.")

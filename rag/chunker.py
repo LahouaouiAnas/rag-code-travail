@@ -76,7 +76,7 @@ def chunk_document(sections, max_size=1000, overlap_lines=1):
 
 if __name__ == "__main__":
     import sys
-    from loaders import load_file
+    from rag.loaders import load_file
 
     chunks = chunk_document(load_file(sys.argv[1]))
     print("Chunks :", len(chunks))
